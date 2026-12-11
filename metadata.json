@@ -1,0 +1,6 @@
+{
+  "name": "SSC OMR Exam Simulator",
+  "description": "Interactive Bangladeshi SSC/HSC MCQ OMR bubble sheet simulator where a setter defines the answer key and a student fills the virtual OMR sheet to test and grade themselves.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

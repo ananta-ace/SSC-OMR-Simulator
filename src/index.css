@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+    background-color: #e6e9ef;
+    color: #111827;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .font-bengali {
+    font-family: 'Noto Sans Bengali', 'SolaimanLipi', 'Kalpurush', system-ui, sans-serif;
+  }
+
+  .font-question-bn {
+    font-family: 'Noto Serif Bengali', 'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali', serif;
+  }
+
+  .font-question-en {
+    font-family: 'Tinos', 'Times New Roman', Times, Georgia, serif;
+  }
+
+  .font-heading-en {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  }
+
+  .font-mono-tabular {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes pen-spiral-draw {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pen-ink-seal {
+  0% {
+    opacity: 0.05;
+    transform: scale(0.3);
+  }
+  35% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 0.65;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pen-nib-mark {
+  0% {
+    opacity: 0;
+    transform: translate(4px, -7px) scale(0.9);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(0px, -2px) scale(1);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-2.5px, 1.5px) rotate(-7deg);
+  }
+  42% {
+    opacity: 1;
+    transform: translate(2.5px, 2px) rotate(6deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translate(-2px, -1.5px) rotate(-5deg);
+  }
+  74% {
+    opacity: 1;
+    transform: translate(2px, 1px) rotate(5deg);
+  }
+  88% {
+    opacity: 0.9;
+    transform: translate(-1px, 0px) rotate(-2deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(5px, -9px) scale(0.85);
+  }
+}
+
+.animate-pen-spiral {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: pen-spiral-draw calc(var(--pen-duration, 1395ms) * 0.9) cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+}
+
+.animate-pen-seal {
+  animation: pen-ink-seal var(--pen-duration, 1395ms) ease-out forwards;
+}
+
+.animate-pen-nib {
+  animation: pen-nib-mark var(--pen-duration, 1395ms) ease-in-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pen-spiral,
+  .animate-pen-seal,
+  .animate-pen-nib {
+    animation: none !important;
+  }
+  .animate-pen-seal {
+    opacity: 1 !important;
+    transform: scale(1) !important;
+  }
+  .animate-pen-nib {
+    display: none !important;
+  }
+}
+
+.question-scroll-pane {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+.question-scroll-pane::-webkit-scrollbar {
+  width: 8px;
+}
+
+.question-scroll-pane::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+.question-scroll-pane::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 4px;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 4mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .omr-print-wrapper {
+    width: 100% !important;
+    height: auto !important;
+    display: flex !important;
+    justify-content: center !important;
+  }
+
+  .omr-print-scale {
+    transform: none !important;
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+  }
+
+  .question-print-viewport {
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .question-slide-track {
+    display: flex !important;
+    flex-direction: column !important;
+    transform: none !important;
+    gap: 24px !important;
+  }
+
+  .omr-print-container,
+  .question-print-container {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 auto !important;
+    zoom: 1.05;
+  }
+}
