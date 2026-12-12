@@ -1,0 +1,335 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Safety Net (Default Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'ananta.base@gmail.com'
+      );
+    }
+
+    function isValidStringOpt(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidNullableDigit(val) {
+      return val == null || (val is int && val >= 0 && val <= 9);
+    }
+
+    function isValidNullableImage(val) {
+      return val == null || (val is string && val.size() <= 180000);
+    }
+
+    function isValidPaperMeta(meta) {
+      return meta is map
+        && meta.keys().hasAll(['boardTitle', 'examLabel', 'subjectName'])
+        && meta.keys().hasOnly([
+          'topLeftTag',
+          'boardTitle',
+          'examLabel',
+          'subjectName',
+          'syllabusLine',
+          'paperLine',
+          'durationText',
+          'fullMarksText',
+          'specialNote',
+          'sscSubjectCode',
+          'subjectCodeDigits'
+        ])
+        && isValidStringOpt(meta, 'topLeftTag', 120)
+        && meta.boardTitle is string && meta.boardTitle.size() <= 200
+        && meta.examLabel is string && meta.examLabel.size() <= 200
+        && meta.subjectName is string && meta.subjectName.size() <= 200
+        && isValidStringOpt(meta, 'syllabusLine', 200)
+        && isValidStringOpt(meta, 'paperLine', 200)
+        && isValidStringOpt(meta, 'durationText', 100)
+        && isValidStringOpt(meta, 'fullMarksText', 100)
+        && isValidStringOpt(meta, 'specialNote', 300)
+        && isValidStringOpt(meta, 'sscSubjectCode', 16)
+        && (!('subjectCodeDigits' in meta) || (
+          meta.subjectCodeDigits is list
+          && meta.subjectCodeDigits.size() == 3
+          && isValidNullableDigit(meta.subjectCodeDigits[0])
+          && isValidNullableDigit(meta.subjectCodeDigits[1])
+          && isValidNullableDigit(meta.subjectCodeDigits[2])
+        ));
+    }
+
+    function isValidExam(data) {
+      return data.keys().hasAll([
+          'id',
+          'fileName',
+          'examTitle',
+          'subjectCode',
+          'subjectName',
+          'lang',
+          'questionCount',
+          'durationMinutes',
+          'negativeMark',
+          'expectedSubjectCode',
+          'setterName',
+          'isPublished',
+          'shuffleSeed',
+          'paperMeta',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'fileName',
+          'examTitle',
+          'subjectCode',
+          'subjectName',
+          'lang',
+          'questionCount',
+          'durationMinutes',
+          'negativeMark',
+          'expectedSetCode',
+          'expectedSubjectCode',
+          'setterName',
+          'isPublished',
+          'shuffleSeed',
+          'paperMeta',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120
+        && data.examTitle is string && data.examTitle.size() <= 200
+        && data.subjectCode is string && data.subjectCode.size() <= 10
+        && data.subjectName is string && data.subjectName.size() <= 120
+        && data.lang in ['bn', 'en']
+        && data.questionCount is int && data.questionCount >= 0 && data.questionCount <= 50
+        && data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 300
+        && data.negativeMark is number && data.negativeMark >= 0 && data.negativeMark <= 5
+        && (!('expectedSetCode' in data) || data.expectedSetCode == null || (data.expectedSetCode is int && data.expectedSetCode >= 0 && data.expectedSetCode <= 3))
+        && data.expectedSubjectCode is list
+        && data.expectedSubjectCode.size() == 3
+        && isValidNullableDigit(data.expectedSubjectCode[0])
+        && isValidNullableDigit(data.expectedSubjectCode[1])
+        && isValidNullableDigit(data.expectedSubjectCode[2])
+        && data.setterName is string && data.setterName.size() <= 100
+        && data.isPublished is bool
+        && data.shuffleSeed is int && data.shuffleSeed >= 0
+        && isValidPaperMeta(data.paperMeta)
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExamQuestion(data, examId) {
+      return data.keys().hasAll([
+          'examId',
+          'number',
+          'question',
+          'options',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'examId',
+          'number',
+          'question',
+          'options',
+          'correctOption',
+          'stimulusPrompt',
+          'stimulusBody',
+          'stimulusImage',
+          'stimulusImageHeight',
+          'statements',
+          'subQuestion',
+          'optionImages',
+          'optionImageHeight',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.examId == examId
+        && isValidId(data.examId)
+        && data.number is int && data.number >= 1 && data.number <= 50
+        && data.question is string && data.question.size() <= 3000
+        && data.options is list
+        && data.options.size() == 4
+        && data.options[0] is string && data.options[0].size() <= 1000
+        && data.options[1] is string && data.options[1].size() <= 1000
+        && data.options[2] is string && data.options[2].size() <= 1000
+        && data.options[3] is string && data.options[3].size() <= 1000
+        && (!('correctOption' in data) || data.correctOption == null || (data.correctOption is int && data.correctOption >= 0 && data.correctOption <= 3))
+        && isValidStringOpt(data, 'stimulusPrompt', 500)
+        && isValidStringOpt(data, 'stimulusBody', 4000)
+        && isValidStringOpt(data, 'stimulusImage', 350000)
+        && (!('stimulusImageHeight' in data) || (data.stimulusImageHeight is number && data.stimulusImageHeight >= 20 && data.stimulusImageHeight <= 350))
+        && (!('statements' in data) || (
+          data.statements is list
+          && data.statements.size() <= 4
+          && (data.statements.size() < 1 || (data.statements[0] is string && data.statements[0].size() <= 500))
+          && (data.statements.size() < 2 || (data.statements[1] is string && data.statements[1].size() <= 500))
+          && (data.statements.size() < 3 || (data.statements[2] is string && data.statements[2].size() <= 500))
+          && (data.statements.size() < 4 || (data.statements[3] is string && data.statements[3].size() <= 500))
+        ))
+        && isValidStringOpt(data, 'subQuestion', 500)
+        && (!('optionImages' in data) || (
+          data.optionImages is list
+          && data.optionImages.size() == 4
+          && isValidNullableImage(data.optionImages[0])
+          && isValidNullableImage(data.optionImages[1])
+          && isValidNullableImage(data.optionImages[2])
+          && isValidNullableImage(data.optionImages[3])
+        ))
+        && (!('optionImageHeight' in data) || (data.optionImageHeight is number && data.optionImageHeight >= 20 && data.optionImageHeight <= 200))
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isParentExamPublished(examId) {
+      return get(/databases/$(database)/documents/exams/$(examId)).data.isPublished == true;
+    }
+
+    // Named Exam Files Collection
+    match /exams/{examId} {
+      allow get: if isValidId(examId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(examId)
+        && isValidExam(incoming())
+        && incoming().id == examId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(examId)
+        && isValidExam(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fileName',
+          'examTitle',
+          'subjectCode',
+          'subjectName',
+          'lang',
+          'questionCount',
+          'durationMinutes',
+          'negativeMark',
+          'expectedSetCode',
+          'expectedSubjectCode',
+          'setterName',
+          'isPublished',
+          'shuffleSeed',
+          'paperMeta',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(examId);
+
+      // Questions Subcollection (Master Gate checks parent /exams/{examId})
+      match /questions/{questionId} {
+        allow get: if isValidId(examId) && isValidId(questionId) && (isParentExamPublished(examId) || isAdmin());
+        allow list: if isValidId(examId) && (isParentExamPublished(examId) || isAdmin());
+        allow create: if isAdmin()
+          && isValidId(examId)
+          && isValidId(questionId)
+          && isValidExamQuestion(incoming(), examId)
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/exams/$(examId));
+        allow update: if isAdmin()
+          && isValidId(examId)
+          && isValidId(questionId)
+          && exists(/databases/$(database)/documents/exams/$(examId))
+          && isValidExamQuestion(incoming(), examId)
+          && incoming().examId == existing().examId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'number',
+            'question',
+            'options',
+            'correctOption',
+            'stimulusPrompt',
+            'stimulusBody',
+            'stimulusImage',
+            'stimulusImageHeight',
+            'statements',
+            'subQuestion',
+            'optionImages',
+            'optionImageHeight',
+            'updatedAt'
+          ]);
+        allow delete: if isAdmin() && isValidId(examId) && isValidId(questionId);
+      }
+    }
+
+    function isValidAdminPortalSetting(data) {
+      return data.keys().hasAll(['salt', 'passwordHash', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['salt', 'passwordHash', 'updatedByUid', 'updatedAt'])
+        && data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64
+        && data.passwordHash is string && data.passwordHash.size() == 64 && data.passwordHash.matches('^[a-f0-9]{64}$')
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    // Global Portal Settings (salted SHA-256 password hash only; no plaintext or PII)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'admin_portal';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'admin_portal'
+        && isValidAdminPortalSetting(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'admin_portal'
+        && isValidAdminPortalSetting(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'salt',
+          'passwordHash',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(settingId) && settingId == 'admin_portal';
+    }
+
+    // Admin Allowlist (client writes strictly forbidden)
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

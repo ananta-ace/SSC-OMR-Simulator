@@ -11,7 +11,6 @@ import {
   Loader2,
   Plus,
   Settings2,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -29,8 +28,6 @@ import {
   QuestionPaperMeta,
   applySscSubjectToMeta,
   compressStemImageFile,
-  getSampleBanglaBoardPaper,
-  getSampleEnglishBoardPaper,
   parseBulkQuestions,
   serializeQuestionsToEditableText,
 } from '../utils/questionPaper';
@@ -52,13 +49,6 @@ const GROUP_ORDER: SscGroup[] = [
 
 export type EditorTab = 'edit' | 'header' | 'bulk' | 'settings';
 
-const SAMPLE_25_ANSWERS: Record<number, OptionIndex> = {
-  1: 0, 2: 2, 3: 1, 4: 3, 5: 0,
-  6: 1, 7: 2, 8: 0, 9: 3, 10: 1,
-  11: 2, 12: 0, 13: 3, 14: 1, 15: 2,
-  16: 0, 17: 1, 18: 3, 19: 2, 20: 0,
-  21: 1, 22: 2, 23: 0, 24: 3, 25: 1,
-};
 
 interface QuestionEditorModalProps {
   open: boolean;
@@ -652,30 +642,6 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
     </div>
   );
 
-  const handleLoadBanglaSample = () => {
-    const sample = getSampleBanglaBoardPaper();
-    setDraftQuestions(sample.paper.questions);
-    setDraftAnswers(sample.answers);
-    setDraftMeta(sample.paper.meta);
-    setDraftSetCode(sample.setCode);
-    setSelectedIndex(0);
-    setPendingSwitchLang('bn');
-    syncBulkFromDraft(sample.paper.questions, sample.answers, 'bn');
-    setActiveTab('edit');
-  };
-
-  const handleLoadEnglishSample = () => {
-    const sample = getSampleEnglishBoardPaper();
-    setDraftQuestions(sample.paper.questions);
-    setDraftAnswers(sample.answers);
-    setDraftMeta(sample.paper.meta);
-    setDraftSetCode(sample.setCode);
-    setSelectedIndex(0);
-    setPendingSwitchLang('en');
-    syncBulkFromDraft(sample.paper.questions, sample.answers, 'en');
-    setActiveTab('edit');
-  };
-
   const handleSave = () => {
     let finalQuestions = draftQuestions;
     let finalAnswers = { ...draftAnswers };
@@ -767,19 +733,6 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
     setQuickKeyText('');
   };
 
-  const handleLoadSampleKeyInModal = () => {
-    const merged = { ...SAMPLE_25_ANSWERS };
-    setDraftAnswers(merged);
-    if (!draftExamTitle) {
-      setDraftExamTitle('SSC Practice Model Test (25 MCQ)');
-    }
-    if (!draftSetterName) {
-      setDraftSetterName('Board Sample Key');
-    }
-    syncBulkFromDraft(draftQuestions, merged, displayLang);
-    setQuickKeyMessage('Loaded 25-question demo answer key.');
-  };
-
   const handleClearKeyInModal = () => {
     setDraftAnswers({});
     syncBulkFromDraft(draftQuestions, {}, displayLang);
@@ -793,98 +746,104 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
       <div className="bg-white border border-slate-200 rounded-lg max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
-          <div className="flex items-center gap-2.5">
-            <FilePlus2 className="w-4 h-4 text-pink-700" />
-            <h2 className="text-sm sm:text-base font-bold text-slate-900">
-              Question Paper Editor & Translator
-            </h2>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <FilePlus2 className="w-4 h-4 text-pink-700 shrink-0" />
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-tight">
+                Question & Exam Builder
+              </h2>
+              <p className="text-[11px] text-slate-500 truncate">
+                Follow steps 1 to 4 to add questions, set the header, and configure exam rules.
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-100 cursor-pointer"
+            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-100 cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Navigation Tabs + Automated Paper Translator Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 bg-slate-50 border-b border-slate-200">
-          <div
-            className="inline-flex items-center bg-slate-200/70 p-0.5 rounded-md"
+        {/* Clean Step Tabs */}
+        <div className="px-5 pt-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <nav
+            className="flex items-center gap-1 overflow-x-auto"
             role="tablist"
+            aria-label="Question editor steps"
           >
             <button
               type="button"
               onClick={() => setActiveTab('edit')}
-              className={`px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'edit'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'border-pink-700 text-pink-800 bg-white rounded-t-md'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
-              Edit Questions ({draftQuestions.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('header')}
-              className={`px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                activeTab === 'header'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Paper Header & SSC Code
+              1. Questions ({draftQuestions.length})
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('bulk')}
-              className={`px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'bulk'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'border-pink-700 text-pink-800 bg-white rounded-t-md'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
-              Bulk Import
+              2. Paste Bulk Text
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('header')}
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'header'
+                  ? 'border-pink-700 text-pink-800 bg-white rounded-t-md'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              3. Paper Header & Subject
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('settings')}
-              className={`inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'settings'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'border-pink-700 text-pink-800 bg-white rounded-t-md'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Settings2 className="w-3 h-3" />
-              Exam & OMR Key ({activeDraftKeyCount})
+              <Settings2 className="w-3.5 h-3.5" />
+              <span>4. Exam Rules & Key ({activeDraftKeyCount})</span>
             </button>
-          </div>
+          </nav>
 
-          {/* Instant One-Click Full Paper Translator */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 mr-0.5">
+          {/* Compact Whole-Paper Translator */}
+          <div className="flex items-center gap-1.5 pb-1.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 whitespace-nowrap">
               <Languages className="w-3.5 h-3.5 text-pink-700" />
-              Convert Paper:
+              Translate all:
             </span>
             <button
               type="button"
               disabled={isTranslating || (draftQuestions.length === 0 && parsedBulk.questions.length === 0)}
               onClick={() => handleTranslateWholePaper('bn')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bengali font-semibold text-pink-800 bg-pink-50 hover:bg-pink-100 border border-pink-200 rounded transition-colors disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bengali font-semibold text-pink-800 bg-white hover:bg-pink-50 border border-slate-200 rounded transition-colors disabled:opacity-40 cursor-pointer whitespace-nowrap"
             >
               {isTranslating ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
-              → বাংলা
+              বাংলা
             </button>
             <button
               type="button"
               disabled={isTranslating || (draftQuestions.length === 0 && parsedBulk.questions.length === 0)}
               onClick={() => handleTranslateWholePaper('en')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-100 border border-slate-300 rounded transition-colors disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded transition-colors disabled:opacity-40 cursor-pointer whitespace-nowrap"
             >
               {isTranslating ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
-              → English
+              English
             </button>
           </div>
         </div>
@@ -920,56 +879,69 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
         )}
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {activeTab === 'edit' && (
             <>
-              {/* Question Number Strip + Add Button */}
-              <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-slate-200">
-                {draftQuestions.map((q, idx) => {
-                  const isActive = idx === selectedIndex;
-                  const hasKey = draftAnswers[q.number] !== undefined;
-                  return (
-                    <button
-                      key={`${q.number}-${idx}`}
-                      type="button"
-                      onClick={() => setSelectedIndex(idx)}
-                      className={`px-2.5 py-1 text-xs font-mono-tabular font-semibold rounded border transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-pink-700 text-white border-pink-700'
-                          : hasKey
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
-                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                      }`}
-                    >
-                      Q{q.number}
-                    </button>
-                  );
-                })}
-                {draftQuestions.length < 50 && (
-                  <button
-                    type="button"
-                    onClick={handleAddQuestion}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-pink-800 bg-pink-50 hover:bg-pink-100 border border-pink-200 rounded cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Question
-                  </button>
-                )}
-              </div>
+              {/* Question Selector Bar */}
+              <div className="space-y-2 pb-3.5 border-b border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-700">
+                    Click a question number to edit ({draftQuestions.length} of 50 max)
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Green = right answer set · White = no answer set yet
+                  </span>
+                </div>
 
-              {!activeQ ? (
-                <div className="py-10 text-center space-y-3 border border-dashed border-slate-300 rounded-md">
-                  <p className="text-sm font-semibold text-slate-800">
-                    No questions in the paper yet
-                  </p>
-                  <p className="text-xs text-slate-600 max-w-md mx-auto">
-                    Add questions one-by-one here, paste multiple questions in Bulk Import, or load a sample board paper.
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {draftQuestions.map((q, idx) => {
+                    const isActive = idx === selectedIndex;
+                    const hasKey = draftAnswers[q.number] !== undefined;
+                    return (
+                      <button
+                        key={`${q.number}-${idx}`}
+                        type="button"
+                        onClick={() => setSelectedIndex(idx)}
+                        className={`px-2.5 py-1 text-xs font-mono-tabular font-semibold rounded border transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-pink-700 text-white border-pink-700'
+                            : hasKey
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                        }`}
+                      >
+                        Q{q.number}
+                      </button>
+                    );
+                  })}
+                  {draftQuestions.length < 50 && (
                     <button
                       type="button"
                       onClick={handleAddQuestion}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white rounded-md cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-pink-800 bg-pink-50 hover:bg-pink-100 border border-pink-200 rounded cursor-pointer whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Question
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {!activeQ ? (
+                <div className="py-10 px-6 text-center space-y-4 border border-dashed border-slate-300 rounded-md bg-slate-50/50">
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold text-slate-900">
+                      Start adding your exam questions
+                    </p>
+                    <p className="text-xs text-slate-600 max-w-md mx-auto">
+                      Add questions one by one, or paste a prepared list of questions all at once.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleAddQuestion}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white rounded-md cursor-pointer"
                       style={{ backgroundColor: '#D11479' }}
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -978,141 +950,154 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveTab('bulk')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer"
                     >
                       <FilePlus2 className="w-3.5 h-3.5 text-pink-700" />
-                      Open Bulk Import
+                      Paste Bulk Text
                     </button>
                   </div>
                 </div>
               ) : (
-                <div className="space-y-4">
-                  {/* Per-Question Top Bar: Q Number + Optional Parts + Single-Q Translate + Delete */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-md px-3.5 py-2.5">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                        <span>Question #</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={50}
-                          value={activeQ.number}
-                          onChange={(e) => {
-                            const val = Math.max(
-                              1,
-                              Math.min(50, Number(e.target.value) || 1)
-                            );
-                            const oldNum = activeQ.number;
-                            updateActiveQuestion((q) => ({ ...q, number: val }));
-                            if (draftAnswers[oldNum] !== undefined && oldNum !== val) {
-                              setDraftAnswers((prev) => {
-                                const next = { ...prev };
-                                next[val] = next[oldNum];
-                                delete next[oldNum];
-                                return next;
-                              });
-                            }
-                          }}
-                          className="w-14 px-2 py-1 text-xs font-mono-tabular font-bold bg-white border border-slate-300 rounded"
-                        />
-                      </label>
+                <div className="space-y-5">
+                  {/* Row 1: Question Number + Main Question Text */}
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                          <span>Question No.</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={50}
+                            value={activeQ.number}
+                            onChange={(e) => {
+                              const val = Math.max(
+                                1,
+                                Math.min(50, Number(e.target.value) || 1)
+                              );
+                              const oldNum = activeQ.number;
+                              updateActiveQuestion((q) => ({ ...q, number: val }));
+                              if (draftAnswers[oldNum] !== undefined && oldNum !== val) {
+                                setDraftAnswers((prev) => {
+                                  const next = { ...prev };
+                                  next[val] = next[oldNum];
+                                  delete next[oldNum];
+                                  return next;
+                                });
+                              }
+                            }}
+                            className="w-14 px-2 py-1 text-xs font-mono-tabular font-bold bg-white border border-slate-300 rounded"
+                          />
+                        </label>
+                      </div>
 
-                      <button
-                        type="button"
-                        onClick={handleToggleStimulus}
-                        className={`px-2.5 py-1 text-xs font-semibold rounded border transition-colors cursor-pointer ${
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isTranslating || !activeQ.question.trim()}
+                          onClick={() => handleTranslateSingleQuestion('bn')}
+                          title="Translate this question to Bangla"
+                          className="px-2.5 py-1 text-[11px] font-bengali font-semibold text-pink-800 bg-white hover:bg-pink-50 border border-slate-200 rounded disabled:opacity-40 cursor-pointer"
+                        >
+                          Translate Q → বাংলা
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isTranslating || !activeQ.question.trim()}
+                          onClick={() => handleTranslateSingleQuestion('en')}
+                          title="Translate this question to English"
+                          className="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded disabled:opacity-40 cursor-pointer"
+                        >
+                          Translate Q → Eng
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleDeleteActiveQuestion}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 border border-red-200 rounded cursor-pointer"
+                          title="Delete this question"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Delete Q{activeQ.number}
+                        </button>
+                      </div>
+                    </div>
+
+                    <textarea
+                      rows={2}
+                      value={activeQ.question}
+                      onChange={(e) =>
+                        updateActiveQuestion((q) => ({
+                          ...q,
+                          question: e.target.value,
+                        }))
+                      }
+                      placeholder={
+                        displayLang === 'bn'
+                          ? 'এখানে মূল প্রশ্ন লিখুন (যেমন: বাংলাদেশের জাতীয় পতাকার ডিজাইনার কে?)...'
+                          : 'Write the main question text here...'
+                      }
+                      className="w-full px-3.5 py-2.5 text-sm font-bengali border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-600"
+                    />
+                  </div>
+
+                  {/* Row 2: Optional Extras Checklist (Clean & Uncluttered) */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-md px-3.5 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+                    <span className="font-semibold text-slate-600">
+                      Optional parts:
+                    </span>
+                    <label className="inline-flex items-center gap-1.5 font-medium text-slate-800 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={
                           activeQ.stimulusPrompt !== undefined ||
                           activeQ.stimulusBody !== undefined
-                            ? 'bg-slate-800 text-white border-slate-800'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                        }`}
-                      >
-                        {activeQ.stimulusPrompt !== undefined ||
-                        activeQ.stimulusBody !== undefined
-                          ? '− Remove Passage'
-                          : '+ Passage / উদ্দীপক'}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (activeQ.stimulusImage) {
-                            setStemImagePanelOpen((prev) => !prev);
+                        }
+                        onChange={handleToggleStimulus}
+                        className="rounded border-slate-300 text-pink-700 focus:ring-pink-600"
+                      />
+                      <span>Passage / Stimulus (উদ্দীপক)</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 font-medium text-slate-800 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(activeQ.stimulusImage || stemImagePanelOpen)}
+                        onChange={() => {
+                          if (activeQ.stimulusImage && stemImagePanelOpen) {
+                            setStemImagePanelOpen(false);
                           } else {
                             setStemImagePanelOpen((prev) => !prev);
                           }
                         }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded border transition-colors cursor-pointer ${
-                          activeQ.stimulusImage || stemImagePanelOpen
-                            ? 'bg-pink-700 text-white border-pink-700'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                        }`}
-                      >
-                        <ImagePlus className="w-3.5 h-3.5" />
-                        {activeQ.stimulusImage ? 'Stem Image ✓' : '+ Stem Image'}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleToggleStatements}
-                        className={`px-2.5 py-1 text-xs font-semibold rounded border transition-colors cursor-pointer ${
-                          activeQ.statements && activeQ.statements.length > 0
-                            ? 'bg-slate-800 text-white border-slate-800'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                        }`}
-                      >
-                        {activeQ.statements && activeQ.statements.length > 0
-                          ? '− Remove i, ii, iii'
-                          : '+ Statements (i, ii, iii)'}
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={isTranslating || !activeQ.question.trim()}
-                        onClick={() => handleTranslateSingleQuestion('bn')}
-                        title="Translate this question to Bangla"
-                        className="px-2 py-1 text-[11px] font-bengali font-semibold text-pink-800 bg-pink-50 hover:bg-pink-100 border border-pink-200 rounded disabled:opacity-40 cursor-pointer"
-                      >
-                        Q → বাংলা
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isTranslating || !activeQ.question.trim()}
-                        onClick={() => handleTranslateSingleQuestion('en')}
-                        title="Translate this question to English"
-                        className="px-2 py-1 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded disabled:opacity-40 cursor-pointer"
-                      >
-                        Q → Eng
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleDeleteActiveQuestion}
-                        className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
-                        title="Delete this question"
-                        aria-label="Delete question"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                        className="rounded border-slate-300 text-pink-700 focus:ring-pink-600"
+                      />
+                      <span>Stem Diagram / Photo</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 font-medium text-slate-800 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(activeQ.statements && activeQ.statements.length > 0)}
+                        onChange={handleToggleStatements}
+                        className="rounded border-slate-300 text-pink-700 focus:ring-pink-600"
+                      />
+                      <span>Statements (i, ii, iii)</span>
+                    </label>
                   </div>
 
-                  {/* Stimulus / Passage Fields & Stem Image Upload */}
+                  {/* Conditional Passage / Stem Image Box */}
                   {(activeQ.stimulusPrompt !== undefined ||
                     activeQ.stimulusBody !== undefined ||
                     activeQ.stimulusImage ||
                     stemImagePanelOpen) && (
                     <div
                       onPaste={handleStemImagePaste}
-                      className="bg-amber-50/50 border border-amber-200 rounded-md p-3 space-y-2.5"
+                      className="bg-slate-50 border border-slate-200 rounded-md p-3.5 space-y-3"
                     >
                       {(activeQ.stimulusPrompt !== undefined ||
                         activeQ.stimulusBody !== undefined) && (
                         <>
                           <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              Stimulus Prompt (e.g. উদ্দীপকটি পড়ে ৪ ও ৫ নং প্রশ্নের উত্তর দাও :)
+                              Passage Instruction Line (e.g. উদ্দীপকটি পড়ে ২ ও ৩ নং প্রশ্নের উত্তর দাও :)
                             </label>
                             <input
                               type="text"
@@ -1128,7 +1113,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                           </div>
                           <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              Stimulus / Passage Text
+                              Passage / Stimulus Text
                             </label>
                             <textarea
                               rows={2}
@@ -1145,122 +1130,100 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                         </>
                       )}
 
-                      {/* Stem Image / Diagram Upload & Preview */}
-                      <div className="pt-1 border-t border-amber-200/70 first:border-t-0 first:pt-0">
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                          <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                            <ImagePlus className="w-3.5 h-3.5 text-pink-700" />
-                            Stem Image / Figure (উদ্দীপকের চিত্র)
-                          </span>
-                          <input
-                            ref={stemImageInputRef}
-                            type="file"
-                            accept="image/*"
-                            onChange={handleStemImageFileChange}
-                            className="hidden"
-                          />
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              disabled={isProcessingImage}
-                              onClick={() => stemImageInputRef.current?.click()}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-100 border border-slate-300 rounded cursor-pointer disabled:opacity-50"
-                            >
-                              {isProcessingImage ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <Upload className="w-3 h-3" />
-                              )}
-                              {activeQ.stimulusImage ? 'Replace Image' : 'Upload Image'}
-                            </button>
-                            {activeQ.stimulusImage && (
+                      {(activeQ.stimulusImage || stemImagePanelOpen) && (
+                        <div className="pt-2 border-t border-slate-200 first:border-t-0 first:pt-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                              <ImagePlus className="w-3.5 h-3.5 text-pink-700" />
+                              Stem Diagram / Photo (উদ্দীপকের চিত্র)
+                            </span>
+                            <input
+                              ref={stemImageInputRef}
+                              type="file"
+                              accept="image/*"
+                              onChange={handleStemImageFileChange}
+                              className="hidden"
+                            />
+                            <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={handleRemoveStemImage}
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 rounded cursor-pointer"
+                                disabled={isProcessingImage}
+                                onClick={() => stemImageInputRef.current?.click()}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-100 border border-slate-300 rounded cursor-pointer disabled:opacity-50"
                               >
-                                <Trash2 className="w-3 h-3" />
-                                Remove
+                                {isProcessingImage ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Upload className="w-3 h-3" />
+                                )}
+                                {activeQ.stimulusImage ? 'Replace Photo' : 'Upload Photo'}
                               </button>
-                            )}
+                              {activeQ.stimulusImage && (
+                                <button
+                                  type="button"
+                                  onClick={handleRemoveStemImage}
+                                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 rounded cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  Remove
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </div>
 
-                        {activeQ.stimulusImage ? (
-                          <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col sm:flex-row items-center gap-3">
-                            <div className="w-full sm:w-44 h-28 flex items-center justify-center bg-slate-50 border border-slate-200 rounded overflow-hidden p-1">
-                              <img
-                                src={activeQ.stimulusImage}
-                                alt="Stem diagram preview"
-                                className="max-h-full max-w-full object-contain"
-                              />
-                            </div>
-                            <div className="flex-1 w-full space-y-1.5">
-                              <div className="flex items-center justify-between text-xs">
-                                <span className="font-semibold text-slate-700">
-                                  Height on Question Paper
-                                </span>
-                                <span className="font-mono-tabular font-bold text-slate-900">
-                                  {activeQ.stimulusImageHeight ?? 105}px
-                                </span>
+                          {activeQ.stimulusImage ? (
+                            <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col sm:flex-row items-center gap-3">
+                              <div className="w-full sm:w-44 h-28 flex items-center justify-center bg-slate-50 border border-slate-200 rounded overflow-hidden p-1">
+                                <img
+                                  src={activeQ.stimulusImage}
+                                  alt="Stem diagram preview"
+                                  className="max-h-full max-w-full object-contain"
+                                />
                               </div>
-                              <input
-                                type="range"
-                                min={55}
-                                max={220}
-                                step={5}
-                                value={activeQ.stimulusImageHeight ?? 105}
-                                onChange={(e) =>
-                                  updateActiveQuestion((q) => ({
-                                    ...q,
-                                    stimulusImageHeight: Number(e.target.value),
-                                  }))
-                                }
-                                className="w-full accent-pink-700 cursor-pointer"
-                              />
-                              <p className="text-[11px] text-slate-500">
-                                Adjust height so diagrams fit neatly inside the question column. You can also paste (Ctrl+V) a new screenshot here.
-                              </p>
+                              <div className="flex-1 w-full space-y-1.5">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="font-semibold text-slate-700">
+                                    Height on Question Paper
+                                  </span>
+                                  <span className="font-mono-tabular font-bold text-slate-900">
+                                    {activeQ.stimulusImageHeight ?? 105}px
+                                  </span>
+                                </div>
+                                <input
+                                  type="range"
+                                  min={55}
+                                  max={220}
+                                  step={5}
+                                  value={activeQ.stimulusImageHeight ?? 105}
+                                  onChange={(e) =>
+                                    updateActiveQuestion((q) => ({
+                                      ...q,
+                                      stimulusImageHeight: Number(e.target.value),
+                                    }))
+                                  }
+                                  className="w-full accent-pink-700 cursor-pointer"
+                                />
+                                <p className="text-[11px] text-slate-500">
+                                  Adjust height so diagrams fit neatly inside the question column, or press Ctrl+V here to paste a screenshot.
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        ) : (
-                          <div
-                            onClick={() => stemImageInputRef.current?.click()}
-                            className="bg-white/80 hover:bg-white border border-dashed border-slate-300 rounded px-3 py-3 text-center text-xs text-slate-600 cursor-pointer transition-colors"
-                          >
-                            Click <strong>Upload Image</strong> to choose a PNG/JPG diagram, or press <strong>Ctrl+V</strong> here to paste a screenshot.
-                          </div>
-                        )}
-                      </div>
+                          ) : (
+                            <div
+                              onClick={() => stemImageInputRef.current?.click()}
+                              className="bg-white hover:bg-slate-50 border border-dashed border-slate-300 rounded px-3 py-3 text-center text-xs text-slate-600 cursor-pointer transition-colors"
+                            >
+                              Click <strong>Upload Photo</strong> to choose a PNG/JPG diagram, or press <strong>Ctrl+V</strong> here to paste a screenshot.
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  {/* Question Stem */}
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Question Stem
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={activeQ.question}
-                      onChange={(e) =>
-                        updateActiveQuestion((q) => ({
-                          ...q,
-                          question: e.target.value,
-                        }))
-                      }
-                      placeholder={
-                        displayLang === 'bn'
-                          ? 'প্রশ্ন লিখুন (অথবা ইংরেজিতে লিখে Q → বাংলা বাটনে চাপ দিন)...'
-                          : 'Write the question here (or write in Bangla and click Q → Eng)...'
-                      }
-                      className="w-full px-3 py-2 text-sm font-bengali border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-600"
-                    />
-                  </div>
-
-                  {/* Optional Roman Statements & Sub-question */}
+                  {/* Conditional Statements Box */}
                   {activeQ.statements && activeQ.statements.length > 0 && (
-                    <div className="bg-slate-50 border border-slate-200 rounded-md p-3 space-y-2">
+                    <div className="bg-slate-50 border border-slate-200 rounded-md p-3.5 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-slate-700">
                           Statements (i, ii, iii)
@@ -1295,13 +1258,14 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                                 return { ...q, statements: nextStmts };
                               })
                             }
+                            placeholder={`Statement ${['i', 'ii', 'iii', 'iv'][sIdx]}`}
                             className="flex-1 px-2.5 py-1.5 text-xs font-bengali bg-white border border-slate-300 rounded"
                           />
                         </div>
                       ))}
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1 mt-1">
-                          Sub-question Line (e.g. নিচের কোনটি সঠিক?)
+                          Closing Question (e.g. নিচের কোনটি সঠিক?)
                         </label>
                         <input
                           type="text"
@@ -1318,18 +1282,18 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                     </div>
                   )}
 
-                  {/* 4 Options + Option Photos + OMR Answer Key Selector */}
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="text-xs font-semibold text-slate-700">
-                        Options, Option Photos & Right Answer Key
+                  {/* Row 3: 4 Options + Correct Answer Selector */}
+                  <div className="space-y-2.5 pt-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <label className="text-xs font-bold text-slate-800">
+                        4 Answer Choices & Right Answer
                       </label>
                       <span className="text-[11px] text-slate-500">
-                        Select right answer circle · Upload or paste (Ctrl+V) photo per option
+                        Click a letter circle ({letters.join(' / ')}) to mark the right answer · Click photo icon to attach an image
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {([0, 1, 2, 3] as OptionIndex[]).map((optIdx) => {
                         const isCorrect = draftAnswers[activeQ.number] === optIdx;
                         const optImg = activeQ.optionImages?.[optIdx] ?? null;
@@ -1337,9 +1301,9 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                           <div
                             key={optIdx}
                             onPaste={(e) => handleOptionImagePaste(optIdx, e)}
-                            className={`flex flex-col gap-2 p-2 rounded-md border transition-colors ${
+                            className={`flex flex-col gap-2 p-2.5 rounded-md border transition-colors ${
                               isCorrect
-                                ? 'border-emerald-500 bg-emerald-50/60'
+                                ? 'border-emerald-500 bg-emerald-50/50'
                                 : 'border-slate-300 bg-white'
                             }`}
                           >
@@ -1349,7 +1313,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                                 onClick={() =>
                                   handleToggleOptionCorrect(activeQ.number, optIdx)
                                 }
-                                title="Mark as right answer"
+                                title="Click to mark as the right answer"
                                 className={`w-7 h-7 shrink-0 rounded-full text-xs font-bengali font-bold border flex items-center justify-center transition-colors cursor-pointer ${
                                   isCorrect
                                     ? 'bg-emerald-600 text-white border-emerald-600'
@@ -1376,7 +1340,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                                 placeholder={
                                   optImg
                                     ? `Optional text (${letters[optIdx]})`
-                                    : `Option ${letters[optIdx]}`
+                                    : `Type option ${letters[optIdx]}`
                                 }
                                 className="flex-1 min-w-0 text-xs font-bengali bg-transparent focus:outline-none text-slate-900"
                               />
@@ -1399,7 +1363,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                                 }
                                 title={
                                   optImg
-                                    ? `Replace photo for Option ${letters[optIdx]}`
+                                    ? `Change photo for Option ${letters[optIdx]}`
                                     : `Add photo for Option ${letters[optIdx]}`
                                 }
                                 className={`p-1.5 rounded border transition-colors shrink-0 cursor-pointer disabled:opacity-40 ${
@@ -1411,6 +1375,12 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                                 <ImagePlus className="w-3.5 h-3.5" />
                               </button>
                             </div>
+
+                            {isCorrect && (
+                              <div className="text-[11px] font-semibold text-emerald-700 pl-9">
+                                Marked as right answer
+                              </div>
+                            )}
 
                             {optImg && (
                               <div className="relative flex items-center justify-center bg-slate-50 border border-slate-200 rounded p-1.5 h-20">
@@ -1464,7 +1434,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
 
                   {/* Prev / Next Navigation */}
                   {draftQuestions.length > 1 && (
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-200">
                       <button
                         type="button"
                         disabled={selectedIndex === 0}
@@ -1472,10 +1442,10 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                         className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded disabled:opacity-40 cursor-pointer"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" />
-                        Previous Question
+                        Previous
                       </button>
                       <span className="text-xs font-mono-tabular text-slate-500">
-                        {selectedIndex + 1} / {draftQuestions.length}
+                        Question {selectedIndex + 1} of {draftQuestions.length}
                       </span>
                       <button
                         type="button"
@@ -1487,7 +1457,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                         }
                         className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded disabled:opacity-40 cursor-pointer"
                       >
-                        Next Question
+                        Next
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -1497,248 +1467,32 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
             </>
           )}
 
-          {activeTab === 'header' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-              {renderSscSubjectSelector(false)}
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Exam Heading (Top Center)
-                </label>
-                <input
-                  type="text"
-                  value={draftMeta.examLabel}
-                  onChange={(e) =>
-                    setDraftMeta((p) => ({ ...p, examLabel: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Subject Name
-                </label>
-                <input
-                  type="text"
-                  value={draftMeta.subjectName}
-                  onChange={(e) =>
-                    setDraftMeta((p) => ({
-                      ...p,
-                      subjectName: e.target.value,
-                      sscSubjectCode: '',
-                    }))
-                  }
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Board Title (Optional Left Red Heading)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. চট্টগ্রাম বোর্ড (optional)"
-                  value={draftMeta.boardTitle}
-                  onChange={(e) =>
-                    setDraftMeta((p) => ({ ...p, boardTitle: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Paper / Part Line (Optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. প্রথম পত্র"
-                  value={draftMeta.paperLine}
-                  onChange={(e) =>
-                    setDraftMeta((p) => ({ ...p, paperLine: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Syllabus Line (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={draftMeta.syllabusLine}
-                  onChange={(e) =>
-                    setDraftMeta((p) => ({ ...p, syllabusLine: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Set Code on Question Paper & OMR
-                </label>
-                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-md">
-                  <button
-                    type="button"
-                    onClick={() => setDraftSetCode(null)}
-                    className={`flex-1 py-1 text-xs font-medium rounded cursor-pointer ${
-                      draftSetCode === null
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600'
-                    }`}
-                  >
-                    None
-                  </button>
-                  {([0, 1, 2, 3] as OptionIndex[]).map((opt) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setDraftSetCode(opt)}
-                      className={`flex-1 py-1 text-xs font-bengali font-bold rounded cursor-pointer ${
-                        draftSetCode === opt
-                          ? 'bg-pink-700 text-white shadow-xs'
-                          : 'text-slate-700'
-                      }`}
-                    >
-                      {letters[opt]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Time
-                  </label>
-                  <input
-                    type="text"
-                    value={draftMeta.durationText}
-                    onChange={(e) =>
-                      setDraftMeta((p) => ({ ...p, durationText: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Full Marks
-                  </label>
-                  <input
-                    type="text"
-                    value={draftMeta.fullMarksText}
-                    onChange={(e) =>
-                      setDraftMeta((p) => ({ ...p, fullMarksText: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 sm:col-span-2">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Top-Left Tag
-                  </label>
-                  <input
-                    type="text"
-                    value={draftMeta.topLeftTag}
-                    onChange={(e) =>
-                      setDraftMeta((p) => ({ ...p, topLeftTag: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Center Code
-                  </label>
-                  <input
-                    type="text"
-                    value={draftMeta.centerCode}
-                    onChange={(e) =>
-                      setDraftMeta((p) => ({ ...p, centerCode: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Serial / Year Code
-                  </label>
-                  <input
-                    type="text"
-                    value={draftMeta.yearCode}
-                    onChange={(e) =>
-                      setDraftMeta((p) => ({ ...p, yearCode: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                  />
-                </div>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Special Note (বিশেষ দ্রষ্টব্য)
-                </label>
-                <textarea
-                  rows={3}
-                  value={draftMeta.specialNote}
-                  onChange={(e) =>
-                    setDraftMeta((p) => ({ ...p, specialNote: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
-                />
-              </div>
-            </div>
-          )}
-
           {activeTab === 'bulk' && (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex-1 min-w-[240px]">
-                  {renderSscSubjectSelector(true)}
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Paste Many Questions at Once
+                  </h3>
+                  <p className="text-xs text-slate-600">
+                    Supports up to 50 MCQs in Bangla or English with{' '}
+                    <strong>উদ্দীপক / Passage</strong>, <strong>i. ii. iii.</strong>, and{' '}
+                    <strong>উত্তর: গ / Ans: B / *</strong>.
+                  </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={handleLoadBanglaSample}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bengali font-semibold text-pink-800 bg-pink-50 hover:bg-pink-100 border border-pink-200 rounded cursor-pointer"
+                    onClick={() => setShowGuide((prev) => !prev)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-pink-700 hover:bg-pink-50 border border-pink-200 rounded cursor-pointer"
                   >
-                    <Sparkles className="w-3 h-3" />
-                    বাংলা নমুনা (১৫টি)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleLoadEnglishSample}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded cursor-pointer"
-                  >
-                    <Sparkles className="w-3 h-3 text-pink-700" />
-                    English Sample (12 Qs)
+                    <FileText className="w-3.5 h-3.5" />
+                    {showGuide ? 'Hide Example' : 'Format Example'}
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Paste up to 50 MCQ questions in Bangla or English. Supports{' '}
-                  <strong className="font-semibold text-slate-800">উদ্দীপক / Passage</strong>,{' '}
-                  <strong className="font-semibold text-slate-800">i. ii. iii.</strong> statements, and{' '}
-                  <strong className="font-semibold text-slate-800">উত্তর: গ / Ans: B / *</strong> keys.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowGuide((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-pink-700 hover:text-pink-800 cursor-pointer shrink-0"
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  {showGuide ? 'Hide Format Example' : 'Show Format Example'}
-                </button>
-              </div>
+              {renderSscSubjectSelector(true)}
 
               {showGuide && (
                 <pre className="bg-slate-900 text-slate-100 rounded-md p-3.5 text-[11px] font-bengali leading-relaxed overflow-x-auto whitespace-pre-wrap">
@@ -1808,175 +1562,386 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                     <button
                       type="button"
                       onClick={handleApplyParsedBulkToEditor}
-                      className="px-2.5 py-1 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded cursor-pointer"
+                      className="px-3 py-1.5 text-xs font-semibold text-white rounded cursor-pointer"
+                      style={{ backgroundColor: '#D11479' }}
                     >
-                      Load into Visual Editor
+                      Open in Step 1 Editor
                     </button>
                   )}
                 </div>
               </div>
-            </>
+            </div>
           )}
-          {activeTab === 'settings' && (
-            <div className="space-y-5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Exam Details & Answer Key Settings
+
+          {activeTab === 'header' && (
+            <div className="space-y-6 text-xs">
+              {/* Group 1: Subject & Board Heading */}
+              <div className="space-y-3">
+                <div className="pb-1.5 border-b border-slate-200">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Subject & Exam Title
                   </h3>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Configure exam rules, timer, PIN lock, and quick answer keys. You can also click bubbles directly on the OMR sheet.
-                  </p>
                 </div>
-                <span className="px-2.5 py-1 text-xs font-mono-tabular font-semibold bg-pink-50 text-pink-800 border border-pink-200 rounded">
-                  {activeDraftKeyCount} / 50 keys set
-                </span>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {renderSscSubjectSelector(false)}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Exam / Subject Title
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. SSC Physics Model Test 01"
-                    value={draftExamTitle}
-                    onChange={(e) => setDraftExamTitle(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Key Setter Name
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Teacher / Mentor"
-                    value={draftSetterName}
-                    onChange={(e) => setDraftSetterName(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Secret Admin Password
-                  </label>
-                  <input
-                    type="password"
-                    maxLength={24}
-                    placeholder="Default: admin1234 (or set custom)"
-                    value={draftLockPin}
-                    onChange={(e) => setDraftLockPin(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Expected Set Code
-                  </label>
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-md">
-                    <button
-                      type="button"
-                      onClick={() => setDraftSetCode(null)}
-                      className={`flex-1 py-1.5 text-xs font-medium rounded cursor-pointer ${
-                        draftSetCode === null
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600'
-                      }`}
-                    >
-                      Any
-                    </button>
-                    {([0, 1, 2, 3] as OptionIndex[]).map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setDraftSetCode(opt)}
-                        className={`flex-1 py-1.5 text-xs font-bengali font-bold rounded cursor-pointer ${
-                          draftSetCode === opt
-                            ? 'bg-pink-700 text-white shadow-xs'
-                            : 'text-slate-700'
-                        }`}
-                      >
-                        {letters[opt]}
-                      </button>
-                    ))}
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Exam Heading (Top Center)
+                    </label>
+                    <input
+                      type="text"
+                      value={draftMeta.examLabel}
+                      onChange={(e) =>
+                        setDraftMeta((p) => ({ ...p, examLabel: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                    />
                   </div>
-                </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Negative Marking
-                  </label>
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-md">
-                    {[0, 0.25].map((neg) => (
-                      <button
-                        key={neg}
-                        type="button"
-                        onClick={() => setDraftNegativeMark(neg)}
-                        className={`flex-1 py-1.5 text-xs font-mono-tabular font-medium rounded cursor-pointer ${
-                          draftNegativeMark === neg
-                            ? 'bg-white text-slate-900 shadow-xs'
-                            : 'text-slate-600'
-                        }`}
-                      >
-                        {neg === 0 ? 'None' : '-0.25'}
-                      </button>
-                    ))}
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Subject Name
+                    </label>
+                    <input
+                      type="text"
+                      value={draftMeta.subjectName}
+                      onChange={(e) =>
+                        setDraftMeta((p) => ({
+                          ...p,
+                          subjectName: e.target.value,
+                          sscSubjectCode: '',
+                        }))
+                      }
+                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                    />
                   </div>
-                </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Exam Timer
-                  </label>
-                  <div className="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-md">
-                    {[0, 15, 25, 30, 50].map((mins) => (
-                      <button
-                        key={mins}
-                        type="button"
-                        onClick={() => setDraftDurationMinutes(mins)}
-                        className={`py-1.5 text-xs font-mono-tabular font-medium rounded cursor-pointer ${
-                          draftDurationMinutes === mins
-                            ? 'bg-white text-slate-900 shadow-xs'
-                            : 'text-slate-600'
-                        }`}
-                      >
-                        {mins === 0 ? 'Off' : `${mins}m`}
-                      </button>
-                    ))}
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Board Title (Optional Left Heading)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. চট্টগ্রাম বোর্ড (optional)"
+                      value={draftMeta.boardTitle}
+                      onChange={(e) =>
+                        setDraftMeta((p) => ({ ...p, boardTitle: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Paper / Part Line (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. প্রথম পত্র"
+                      value={draftMeta.paperLine}
+                      onChange={(e) =>
+                        setDraftMeta((p) => ({ ...p, paperLine: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Syllabus Line (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={draftMeta.syllabusLine}
+                      onChange={(e) =>
+                        setDraftMeta((p) => ({ ...p, syllabusLine: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                    />
                   </div>
                 </div>
               </div>
 
-              <div className="bg-slate-50 border border-slate-200 rounded-md p-3.5 flex items-center justify-between gap-3">
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={draftShowAnswerMarks}
-                    onChange={(e) => setDraftShowAnswerMarks(e.target.checked)}
-                    className="rounded border-slate-300 text-pink-700 focus:ring-pink-600"
-                  />
-                  <span>Mark right answers on Question Paper preview & downloads</span>
+              {/* Group 2: Paper Codes & Time Label */}
+              <div className="space-y-3">
+                <div className="pb-1.5 border-b border-slate-200">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Set Code, Time & Marks Display
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Default Set Code on Sheet
+                    </label>
+                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-md">
+                      <button
+                        type="button"
+                        onClick={() => setDraftSetCode(null)}
+                        className={`flex-1 py-1 text-xs font-medium rounded cursor-pointer ${
+                          draftSetCode === null
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        None
+                      </button>
+                      {([0, 1, 2, 3] as OptionIndex[]).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setDraftSetCode(opt)}
+                          className={`flex-1 py-1 text-xs font-bengali font-bold rounded cursor-pointer ${
+                            draftSetCode === opt
+                              ? 'bg-pink-700 text-white shadow-xs'
+                              : 'text-slate-700'
+                          }`}
+                        >
+                          {letters[opt]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Printed Time Text
+                      </label>
+                      <input
+                        type="text"
+                        value={draftMeta.durationText}
+                        onChange={(e) =>
+                          setDraftMeta((p) => ({ ...p, durationText: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Full Marks
+                      </label>
+                      <input
+                        type="text"
+                        value={draftMeta.fullMarksText}
+                        onChange={(e) =>
+                          setDraftMeta((p) => ({ ...p, fullMarksText: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 sm:col-span-2">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Top-Left Tag
+                      </label>
+                      <input
+                        type="text"
+                        value={draftMeta.topLeftTag}
+                        onChange={(e) =>
+                          setDraftMeta((p) => ({ ...p, topLeftTag: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Center Code
+                      </label>
+                      <input
+                        type="text"
+                        value={draftMeta.centerCode}
+                        onChange={(e) =>
+                          setDraftMeta((p) => ({ ...p, centerCode: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Serial / Year Code
+                      </label>
+                      <input
+                        type="text"
+                        value={draftMeta.yearCode}
+                        onChange={(e) =>
+                          setDraftMeta((p) => ({ ...p, yearCode: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Group 3: Special Note */}
+              <div className="space-y-2">
+                <label className="block font-semibold text-slate-700">
+                  Special Instructions on Paper (বিশেষ দ্রষ্টব্য)
                 </label>
+                <textarea
+                  rows={3}
+                  value={draftMeta.specialNote}
+                  onChange={(e) =>
+                    setDraftMeta((p) => ({ ...p, specialNote: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 border border-slate-300 rounded-md font-bengali"
+                />
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'settings' && (
+            <div className="space-y-6 text-xs">
+              {/* Section 1: Exam Identity */}
+              <div className="space-y-3">
+                <div className="flex items-baseline justify-between gap-2 pb-1.5 border-b border-slate-200">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Exam Details & Admin Security
+                  </h3>
+                  <span className="font-mono-tabular font-semibold text-pink-700">
+                    {activeDraftKeyCount} / 50 answer keys set
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Exam / Subject Title
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. SSC Physics Model Test 01"
+                      value={draftExamTitle}
+                      onChange={(e) => setDraftExamTitle(e.target.value)}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Teacher / Setter Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Teacher / Mentor"
+                      value={draftSetterName}
+                      onChange={(e) => setDraftSetterName(e.target.value)}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-600"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="border-t border-slate-200 pt-4 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-800">
-                    Quick Bulk Key Paste
+              {/* Section 2: Timer & Scoring */}
+              <div className="space-y-3">
+                <div className="pb-1.5 border-b border-slate-200">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Timer & Scoring Rules
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Exam Timer
+                    </label>
+                    <div className="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-md">
+                      {[0, 15, 25, 30, 50].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => setDraftDurationMinutes(mins)}
+                          className={`py-1.5 text-xs font-mono-tabular font-medium rounded cursor-pointer ${
+                            draftDurationMinutes === mins
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'text-slate-600'
+                          }`}
+                        >
+                          {mins === 0 ? 'Off' : `${mins}m`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Negative Marking
+                    </label>
+                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-md">
+                      {[0, 0.25].map((neg) => (
+                        <button
+                          key={neg}
+                          type="button"
+                          onClick={() => setDraftNegativeMark(neg)}
+                          className={`flex-1 py-1.5 text-xs font-mono-tabular font-medium rounded cursor-pointer ${
+                            draftNegativeMark === neg
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'text-slate-600'
+                          }`}
+                        >
+                          {neg === 0 ? 'None' : '-0.25'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Expected Set Code
+                    </label>
+                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-md">
+                      <button
+                        type="button"
+                        onClick={() => setDraftSetCode(null)}
+                        className={`flex-1 py-1.5 text-xs font-medium rounded cursor-pointer ${
+                          draftSetCode === null
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        Any
+                      </button>
+                      {([0, 1, 2, 3] as OptionIndex[]).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setDraftSetCode(opt)}
+                          className={`flex-1 py-1.5 text-xs font-bengali font-bold rounded cursor-pointer ${
+                            draftSetCode === opt
+                              ? 'bg-pink-700 text-white shadow-xs'
+                              : 'text-slate-700'
+                          }`}
+                        >
+                          {letters[opt]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-slate-50 border border-slate-200 rounded-md px-3.5 py-2.5">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={draftShowAnswerMarks}
+                      onChange={(e) => setDraftShowAnswerMarks(e.target.checked)}
+                      className="rounded border-slate-300 text-pink-700 focus:ring-pink-600"
+                    />
+                    <span>Show right answers on Question Paper preview & after student submits</span>
                   </label>
-                  <button
-                    type="button"
-                    onClick={handleLoadSampleKeyInModal}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-pink-700 hover:text-pink-800 cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Load 25-Q Demo Key
-                  </button>
+                </div>
+              </div>
+
+              {/* Section 3: Fast Answer Key Entry */}
+              <div className="space-y-2.5">
+                <div className="pb-1.5 border-b border-slate-200">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Quick Answer Key Entry
+                  </h3>
                 </div>
                 <textarea
                   rows={2}
@@ -1985,7 +1950,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                     setQuickKeyText(e.target.value);
                     if (quickKeyMessage) setQuickKeyMessage(null);
                   }}
-                  placeholder="Paste e.g.: ক খ গ ঘ / A B C D or 1:ক 2:খ"
+                  placeholder="Paste answers in order or numbered, e.g. ক খ গ ঘ or A B C D or 1:ক 2:খ"
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-600"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1995,7 +1960,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                     disabled={!quickKeyText.trim()}
                     className="px-3 py-1.5 text-xs font-semibold bg-slate-800 text-white rounded-md hover:bg-slate-900 disabled:opacity-40 cursor-pointer"
                   >
-                    Fill Key Bubbles
+                    Apply Key Bubbles
                   </button>
                   <button
                     type="button"
@@ -2004,7 +1969,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 rounded-md disabled:opacity-40 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    Clear Answer Key
+                    Clear All Keys
                   </button>
                 </div>
                 {quickKeyMessage && (
@@ -2030,7 +1995,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 rounded-md cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Clear Question Paper
+                Clear All Questions
               </button>
             )}
           </div>

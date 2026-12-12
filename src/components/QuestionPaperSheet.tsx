@@ -1,5 +1,5 @@
 import React from 'react';
-import { FilePlus2, Pencil, Sparkles } from 'lucide-react';
+import { FilePlus2, Pencil } from 'lucide-react';
 import {
   OmrLanguage,
   OptionIndex,
@@ -28,7 +28,6 @@ interface QuestionPaperSheetProps {
   onEditQuestion?: (questionNumber: number) => void;
   onEditHeader?: () => void;
   onOpenBulkImport: () => void;
-  onLoadSamplePaper: () => void;
 }
 
 const ROMAN_LABELS = ['i.', 'ii.', 'iii.', 'iv.'];
@@ -47,7 +46,6 @@ export const QuestionPaperSheet: React.FC<QuestionPaperSheetProps> = ({
   onEditQuestion,
   onEditHeader,
   onOpenBulkImport,
-  onLoadSamplePaper,
 }) => {
   const isBn = lang === 'bn';
   const letters = getOptionLetters(lang);
@@ -320,14 +318,14 @@ export const QuestionPaperSheet: React.FC<QuestionPaperSheetProps> = ({
               </div>
             )}
 
-            {/* Empty State when no questions have been imported yet */}
+            {/* Empty State when no questions have been created yet */}
             {questions.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center px-10 border border-dashed border-slate-300 rounded-md my-6 no-print">
                 <p className="text-sm font-bold text-slate-800">
                   {canEdit
                     ? isBn
-                      ? 'এখনো কোনো প্রশ্নপত্র তৈরি বা ইমপোর্ট করা হয়নি'
-                      : 'No MCQ questions imported yet'
+                      ? 'এখনো কোনো প্রশ্ন যোগ করা হয়নি'
+                      : 'No questions added yet'
                     : isBn
                     ? 'এই পরীক্ষার জন্য কোনো প্রশ্নপত্র সংযুক্ত নেই'
                     : 'No question paper attached to this exam'}
@@ -335,14 +333,14 @@ export const QuestionPaperSheet: React.FC<QuestionPaperSheetProps> = ({
                 <p className="text-xs text-slate-600 mt-1.5 max-w-md leading-relaxed">
                   {canEdit
                     ? isBn
-                      ? 'একসাথে অনেকগুলো প্রশ্ন পেস্ট করে বোর্ড স্টাইলের প্রশ্নপত্র তৈরি করুন, অথবা ১৫টি প্রশ্নের নমুনা প্রশ্নপত্র লোড করে দেখুন।'
-                      : 'Paste multiple MCQ questions at once to format an authentic Board-style question paper, or load a 15-question board sample.'
+                      ? 'উপরের "Add Questions" বাটনে ক্লিক করে অথবা নিচের বাটন থেকে নতুন প্রশ্ন যোগ করুন।'
+                      : 'Click below to create questions one by one or paste a list of MCQ questions.'
                     : isBn
                     ? 'আপনার উত্তরগুলো নির্ধারিত ওএমআর শীটে কালো কালির বৃত্ত ভরাট করে জমা দিন।'
                     : 'Please mark your answers directly on the OMR sheet.'}
                 </p>
                 {canEdit && (
-                  <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+                  <div className="mt-4">
                     <button
                       type="button"
                       onClick={onOpenBulkImport}
@@ -350,38 +348,18 @@ export const QuestionPaperSheet: React.FC<QuestionPaperSheetProps> = ({
                       style={{ backgroundColor: '#D11479' }}
                     >
                       <FilePlus2 className="w-3.5 h-3.5" />
-                      Create / Edit Questions
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onLoadSamplePaper}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer transition-colors"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-pink-700" />
-                      Load Board Sample Paper
+                      Create / Add Questions
                     </button>
                   </div>
                 )}
               </div>
             ) : (
-              /* Two-Column Board Question Grid filling full page height */
-              <div className="flex-1 grid grid-cols-2 gap-[24px] overflow-hidden pt-[2px] pb-[4px]">
-                <div
-                  className={`min-w-0 h-full flex flex-col ${
-                    page.leftColumn.length >= 5
-                      ? 'justify-between gap-[6px]'
-                      : 'justify-start gap-[14px]'
-                  }`}
-                >
+              /* Two-Column Board Question Grid with tight natural vertical spacing */
+              <div className="flex-1 grid grid-cols-2 gap-[22px] overflow-hidden pt-[2px] pb-[4px]">
+                <div className="min-w-0 h-full flex flex-col justify-start gap-[9px]">
                   {page.leftColumn.map((q) => renderQuestionBlock(q))}
                 </div>
-                <div
-                  className={`min-w-0 h-full flex flex-col ${
-                    page.rightColumn.length >= 5
-                      ? 'justify-between gap-[6px]'
-                      : 'justify-start gap-[14px]'
-                  }`}
-                >
+                <div className="min-w-0 h-full flex flex-col justify-start gap-[9px]">
                   {page.rightColumn.map((q) => renderQuestionBlock(q))}
                 </div>
               </div>

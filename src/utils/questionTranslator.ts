@@ -80,12 +80,21 @@ export async function translatePaperViaApi(params: {
     }),
   });
 
-  const data = (await res.json().catch(() => ({}))) as {
-    error?: string;
-    targetLang?: OmrLanguage;
-    questions?: BoardQuestion[];
-    meta?: Partial<QuestionPaperMeta>;
-  };
+  if (res.status === 404 || res.status === 405) {
+    throw new Error(
+      'Auto-translation server is unavailable on static web hosting. Exams, OMR bubbles, and scoring work normally.'
+    );
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  const data = contentType.includes('application/json')
+    ? ((await res.json().catch(() => ({}))) as {
+        error?: string;
+        targetLang?: OmrLanguage;
+        questions?: BoardQuestion[];
+        meta?: Partial<QuestionPaperMeta>;
+      })
+    : {};
 
   if (!res.ok) {
     throw new Error(data.error || `Translation failed (HTTP ${res.status})`);

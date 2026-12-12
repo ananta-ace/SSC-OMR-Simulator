@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SSC OMR Exam Simulator</title>
+    <script>
+      (function () {
+        var hash = window.location.hash || '';
+        var segments = window.location.pathname.split('/').filter(Boolean);
+        var base = segments.length > 0 && window.location.hostname.endsWith('github.io')
+          ? '/' + segments[0] + '/'
+          : '/';
+        window.location.replace(base + hash);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

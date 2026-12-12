@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "Exam": {
+      "title": "Exam",
+      "description": "A named SSC/HSC OMR & MCQ exam file created in the Admin Portal and listed on Home for examinees.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique document ID for the exam file."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display file name chosen by the admin (e.g. Physics Chapter 3 Model Test)."
+        },
+        "examTitle": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Official exam title printed in the exam bar and exported OMR sheet."
+        },
+        "subjectCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "SSC 3-digit subject code string."
+        },
+        "subjectName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Subject name shown on Home card and question paper header."
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["bn", "en"],
+          "description": "Primary language of the saved exam file."
+        },
+        "questionCount": {
+          "type": "integer",
+          "description": "Total number of active MCQ questions in this exam (0-50)."
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Timed exam duration in minutes after the 2-minute OMR registration window."
+        },
+        "negativeMark": {
+          "type": "number",
+          "description": "Negative mark penalty per wrong answer (0 or 0.25)."
+        },
+        "expectedSetCode": {
+          "type": "integer",
+          "description": "Optional default set index (0-3) or null."
+        },
+        "expectedSubjectCode": {
+          "type": "array",
+          "description": "3-digit OMR subject code array."
+        },
+        "setterName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Name of the teacher or admin who created the exam."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether the exam file is visible to public examinees on Home."
+        },
+        "shuffleSeed": {
+          "type": "integer",
+          "description": "Seed for generating 4 shuffled question sets."
+        },
+        "paperMeta": {
+          "type": "object",
+          "description": "Board-format question paper header metadata."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the admin who created the exam."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the exam file was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the exam file was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "fileName",
+        "examTitle",
+        "subjectCode",
+        "subjectName",
+        "lang",
+        "questionCount",
+        "durationMinutes",
+        "negativeMark",
+        "expectedSubjectCode",
+        "setterName",
+        "isPublished",
+        "shuffleSeed",
+        "paperMeta",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamQuestion": {
+      "title": "ExamQuestion",
+      "description": "Individual MCQ question item belonging to an Exam document.",
+      "type": "object",
+      "properties": {
+        "examId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent exam document ID."
+        },
+        "number": {
+          "type": "integer",
+          "description": "1-based question number (1-50)."
+        },
+        "question": {
+          "type": "string",
+          "maxLength": 3000,
+          "description": "Main MCQ question stem text."
+        },
+        "options": {
+          "type": "array",
+          "description": "Exactly 4 answer option strings."
+        },
+        "correctOption": {
+          "type": "integer",
+          "description": "Correct option index (0-3) or null."
+        },
+        "stimulusPrompt": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional stem prompt line."
+        },
+        "stimulusBody": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Optional stimulus/passage body text."
+        },
+        "stimulusImage": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "Optional compressed stem diagram image data URL."
+        },
+        "stimulusImageHeight": {
+          "type": "number",
+          "description": "Rendered height in pixels for stem image."
+        },
+        "statements": {
+          "type": "array",
+          "description": "Optional Roman-numeral statements (i, ii, iii, iv)."
+        },
+        "subQuestion": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional sub-question prompt below statements."
+        },
+        "optionImages": {
+          "type": "array",
+          "description": "Optional 4-slot compressed image data URLs for options."
+        },
+        "optionImageHeight": {
+          "type": "number",
+          "description": "Rendered height in pixels for option photos."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the creator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "examId",
+        "number",
+        "question",
+        "options",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicit admin allowlist document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["uid", "email"]
+    },
+    "AdminPortalSetting": {
+      "title": "AdminPortalSetting",
+      "description": "Salted SHA-256 hash record for the Admin Portal access password.",
+      "type": "object",
+      "properties": {
+        "salt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64,
+          "description": "Random hex salt used to hash the admin portal password."
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 hex digest of salt + password."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the admin who updated the password."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the password update."
+        }
+      },
+      "required": ["salt", "passwordHash", "updatedByUid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/exams/{examId}": {
+      "schema": { "$ref": "#/entities/Exam" },
+      "description": "Named exam files managed by admins and listed on Home for public examinees."
+    },
+    "/exams/{examId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/ExamQuestion" },
+      "description": "MCQ items and answer keys scoped under a parent Exam document."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Explicit admin membership records (client writes blocked)."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminPortalSetting" },
+      "description": "Global application settings such as the salted SHA-256 hash for the Admin Portal password."
+    }
+  }
+}
